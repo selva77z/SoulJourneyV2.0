@@ -250,6 +250,7 @@ export default function SimpleHoroscopeForm({ initialData }: SimpleHoroscopeForm
       });
       // Invalidate multiple caches to refresh the saved horoscopes list
       queryClient.invalidateQueries({ queryKey: ["/api/birth-data"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/birth-data/all"] });
       queryClient.invalidateQueries({ queryKey: ["savedHoroscopes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/saved-horoscopes"] });
       setGeneratedChart(null);
