@@ -8,10 +8,12 @@
  * schedule follow the Python implementation exactly, and the returned JSON has
  * the same shape the UI already consumes.
  */
-import * as AstronomyNS from "astronomy-engine";
+import { createRequire } from "module";
+import type * as AstronomyNS from "astronomy-engine";
 
-// astronomy-engine is CommonJS; under ESM its exports sit on `default`.
-const Astronomy: typeof AstronomyNS = ((AstronomyNS as any).default ?? AstronomyNS) as typeof AstronomyNS;
+// Load astronomy-engine's CommonJS build explicitly. Its ESM build ships as
+// .js without "type": "module", which Node on Netlify Functions refuses to load.
+const Astronomy = createRequire(import.meta.url)("astronomy-engine") as typeof AstronomyNS;
 type AstroTime = AstronomyNS.AstroTime;
 type Body = AstronomyNS.Body;
 
