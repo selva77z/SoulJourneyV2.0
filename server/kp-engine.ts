@@ -45,6 +45,11 @@ const NAKSHATRAS: [string, string][] = [
 ];
 
 const PLANET_ORDER = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"];
+
+// KP day lords by weekday (0 = Sunday). The astrological day runs sunrise-to-sunrise,
+// so a birth before sunrise belongs to the previous weekday.
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAY_LORDS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
 const BODIES: Record<string, Body> = {
   Sun: Astronomy.Body.Sun, Moon: Astronomy.Body.Moon, Mercury: Astronomy.Body.Mercury,
   Venus: Astronomy.Body.Venus, Mars: Astronomy.Body.Mars, Jupiter: Astronomy.Body.Jupiter,
@@ -329,6 +334,35 @@ export function calculateKpChart(
   const moon = planets.find((x) => x.name === "Moon")!;
   const dasa = calculateFullDasa(moon.longitude, localMs);
 
+  // Sunrise / sunset for the birth place and date (local civil day of the birth).
+  const observer = new Astronomy.Observer(latitude, longitude, 0);
+  const dayStartUt = Astronomy.MakeTime(new Date(Date.UTC(year, month - 1, day) - timezoneOffset * 3600000));
+  const toLocal = (at: Astronomy.AstroTime | null) =>
+    at ? new Date(at.date.getTime() + timezoneOffset * 3600000).toISOString().slice(11, 19) : null;
+  let sunriseAt: Astronomy.AstroTime | null = null;
+  let sunsetAt: Astronomy.AstroTime | null = null;
+  try {
+    sunriseAt = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, dayStartUt, 1);
+    sunsetAt = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, dayStartUt, 1);
+  } catch {
+    /* polar latitudes: leave null */
+  }
+
+  // KP day lord: the astrological day starts at sunrise, so a birth before sunrise
+  // takes the previous weekday's lord.
+  const civilDow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const beforeSunrise = sunriseAt ? t.date.getTime() < sunriseAt.date.getTime() : false;
+  const kpDow = ((beforeSunrise ? civilDow - 1 : civilDow) + 7) % 7;
+
+  const lagna = houses[0];
+  const rulingPlanets = {
+    dayLord: DAY_LORDS[kpDow],
+    weekday: WEEKDAY_NAMES[kpDow],
+    beforeSunrise,
+    lagna: { signLord: lagna.signLord, starLord: lagna.starLord, subLord: lagna.subLord },
+    moon: { signLord: moon.signLord, starLord: moon.starLord, subLord: moon.subLord },
+  };
+
   return {
     meta: {
       name: placeName,
@@ -342,5 +376,8 @@ export function calculateKpChart(
     houses,
     significators,
     dasa,
+    rulingPlanets,
+    sunrise: toLocal(sunriseAt),
+    sunset: toLocal(sunsetAt),
   };
 }

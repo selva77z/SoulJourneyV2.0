@@ -179,10 +179,15 @@ export default function SimpleHoroscopeForm({ initialData }: SimpleHoroscopeForm
         // Use accurate Swiss Ephemeris calculations from the API
         planets: result.planets || [],
         houses: result.houses || [],
+        significators: result.significators || [],
+        dasa: result.dasa,
+        rulingPlanets: result.rulingPlanets || null,
+        sunrise: result.sunrise,
+        sunset: result.sunset,
 
         kpSystem: {
           significators: "Calculated using Swiss Ephemeris with KP Ayanamsa 23° 43' 07\"",
-          rulingPlanets: result.rulingPlanets || ["Mercury", "Venus", "Sun"],
+          rulingPlanets: result.rulingPlanets || null,
           analysis: "This chart shows planetary positions calculated using Swiss Ephemeris with authentic KP ayanamsa for accurate predictions."
         },
 
@@ -397,18 +402,52 @@ export default function SimpleHoroscopeForm({ initialData }: SimpleHoroscopeForm
 
 
 
+            {/* Ruling Planets (KP) */}
+            {generatedChart.rulingPlanets && (
+              <div className="mt-8 bg-cosmic-purple/20 p-4 rounded-lg">
+                <h3 className="text-lg font-semibold text-cosmic-gold mb-3">Ruling Planets</h3>
+                <table className="w-full text-sm text-stellar-white">
+                  <thead>
+                    <tr className="text-nebula-gray border-b border-cosmic-purple/40">
+                      <th className="text-left py-1"></th>
+                      <th className="text-left py-1">Sign Lord</th>
+                      <th className="text-left py-1">Star Lord</th>
+                      <th className="text-left py-1">Sub Lord</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-cosmic-purple/20">
+                      <td className="py-1 text-nebula-gray">Lagna (Asc)</td>
+                      <td>{generatedChart.rulingPlanets.lagna.signLord}</td>
+                      <td>{generatedChart.rulingPlanets.lagna.starLord}</td>
+                      <td>{generatedChart.rulingPlanets.lagna.subLord}</td>
+                    </tr>
+                    <tr className="border-b border-cosmic-purple/20">
+                      <td className="py-1 text-nebula-gray">Moon</td>
+                      <td>{generatedChart.rulingPlanets.moon.signLord}</td>
+                      <td>{generatedChart.rulingPlanets.moon.starLord}</td>
+                      <td>{generatedChart.rulingPlanets.moon.subLord}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-1 text-nebula-gray">Day Lord</td>
+                      <td colSpan={3} className="text-cosmic-gold">
+                        {generatedChart.rulingPlanets.dayLord} ({generatedChart.rulingPlanets.weekday}
+                        {generatedChart.rulingPlanets.beforeSunrise ? ", before sunrise" : ""})
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                {(generatedChart.sunrise || generatedChart.sunset) && (
+                  <p className="text-nebula-gray text-xs mt-3">
+                    Sunrise {generatedChart.sunrise ?? "—"} · Sunset {generatedChart.sunset ?? "—"}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Dasa Bhukti Display */}
             <div className="mt-8">
               <DasaDisplay dasa={generatedChart.dasa} />
-            </div>
-
-            <div className="bg-cosmic-purple/20 p-4 rounded-lg mt-4">
-              <h3 className="text-lg font-semibold text-cosmic-gold mb-2">KP Analysis</h3>
-              <p className="text-stellar-white text-sm">{generatedChart.kpSystem.analysis}</p>
-              <div className="mt-2">
-                <span className="text-nebula-gray text-sm">Ruling Planets: </span>
-                <span className="text-cosmic-gold text-sm">{generatedChart.kpSystem.rulingPlanets.join(", ")}</span>
-              </div>
             </div>
           </CardContent>
 
