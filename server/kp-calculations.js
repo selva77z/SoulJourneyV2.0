@@ -2,9 +2,9 @@
 // Based on verified formula from user's ChatGPT implementation
 // Using astronomy-engine for planetary positions with exact KP-Newcomb ayanamsa
 
-import { createRequire } from 'module';
-// CommonJS build: the package's ESM build fails to load on Netlify Functions.
-const astronomy = createRequire(import.meta.url)('astronomy-engine');
+// Vendored CommonJS build: the package's ESM build fails to load on Netlify Functions.
+import * as astronomyCjs from './vendor/astronomy-engine.cjs';
+const astronomy = astronomyCjs.default ?? astronomyCjs;
 
 // KP-Newcomb Ayanamsa - exact value from user's formula
 const AYANAMSA_VALUE = 23 + 43/60 + 7/3600; // 23° 43' 07"
