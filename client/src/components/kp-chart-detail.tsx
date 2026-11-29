@@ -121,6 +121,49 @@ export function KPChartDetail({ horoscope, onClose }: KPChartDetailProps) {
             </div>
           </div>
 
+          {/* Ruling Planets (KP) */}
+          {chartData.rulingPlanets && (
+            <div className="mt-8 bg-cosmic-purple/10 border border-cosmic-purple/20 p-6 rounded-lg">
+              <h3 className="text-lg font-semibold text-cosmic-gold mb-3">Ruling Planets</h3>
+              <table className="w-full text-sm text-stellar-white">
+                <thead>
+                  <tr className="text-nebula-gray border-b border-cosmic-purple/40">
+                    <th className="text-left py-1 pr-4"></th>
+                    <th className="text-left py-1 pr-4">Sign Lord</th>
+                    <th className="text-left py-1 pr-4">Star Lord</th>
+                    <th className="text-left py-1 pr-4">Sub Lord</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-cosmic-purple/20">
+                    <td className="py-1 pr-4 text-nebula-gray">Lagna (Asc)</td>
+                    <td className="pr-4">{chartData.rulingPlanets.lagna.signLord}</td>
+                    <td className="pr-4">{chartData.rulingPlanets.lagna.starLord}</td>
+                    <td className="pr-4">{chartData.rulingPlanets.lagna.subLord}</td>
+                  </tr>
+                  <tr className="border-b border-cosmic-purple/20">
+                    <td className="py-1 pr-4 text-nebula-gray">Moon</td>
+                    <td className="pr-4">{chartData.rulingPlanets.moon.signLord}</td>
+                    <td className="pr-4">{chartData.rulingPlanets.moon.starLord}</td>
+                    <td className="pr-4">{chartData.rulingPlanets.moon.subLord}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-1 pr-4 text-nebula-gray">Day Lord</td>
+                    <td className="pr-4 text-cosmic-gold" colSpan={3}>
+                      {chartData.rulingPlanets.dayLord} ({chartData.rulingPlanets.weekday}
+                      {chartData.rulingPlanets.beforeSunrise ? ", before sunrise" : ""})
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              {(chartData.sunrise || chartData.sunset) && (
+                <p className="text-nebula-gray text-xs mt-3">
+                  Sunrise {chartData.sunrise ?? "—"} · Sunset {chartData.sunset ?? "—"}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Dasa Bhukti Display */}
           <div className="mt-8">
             <h3 className="text-lg font-semibold text-cosmic-gold mb-3">Vimshottari Dasa Periods</h3>

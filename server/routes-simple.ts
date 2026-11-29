@@ -596,6 +596,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         chartType: "KP Raasi Chart",
         planets: chartData.planets,
         houses: chartData.houses,
+        significators: chartData.significators,
+        dasa: chartData.dasa,
+        rulingPlanets: chartData.rulingPlanets,
+        sunrise: chartData.sunrise,
+        sunset: chartData.sunset,
         kpSystem: chartData.kpSystem,
         message: "Horoscope generated successfully using Swiss Ephemeris with authentic KP calculations and significators"
       };
