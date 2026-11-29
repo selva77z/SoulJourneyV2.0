@@ -347,12 +347,13 @@ export class DatabaseStorage implements IStorage {
 }
 
 import { FirebaseStorage } from "./storage-firebase";
+import { BlobStorage } from "./storage-blobs";
 
-// Choose the data layer based on whether Firebase credentials are available.
-// Locally (no credentials) we use the SQLite-backed DatabaseStorage so the app
-// runs with no external setup. When Firebase credentials are provided — either
-// FIREBASE_* env vars or Google Application Default Credentials
-// (GOOGLE_APPLICATION_CREDENTIALS / cloud metadata) — we use Firestore.
+// Choose the data layer:
+// - STORAGE_BACKEND=blobs (set by the Netlify Function): Netlify Blobs.
+// - Firebase credentials present (FIREBASE_* env vars or Google Application
+//   Default Credentials): Firestore.
+// - Otherwise (local dev): the SQLite-backed DatabaseStorage (local.db).
 const hasFirebaseCreds =
   (!!process.env.FIREBASE_PROJECT_ID &&
     !!process.env.FIREBASE_CLIENT_EMAIL &&
@@ -360,11 +361,12 @@ const hasFirebaseCreds =
   !!process.env.GOOGLE_APPLICATION_CREDENTIALS ||
   !!process.env.USE_FIREBASE;
 
-export const storage: IStorage = hasFirebaseCreds
-  ? new FirebaseStorage()
+const backend =
+  process.env.STORAGE_BACKEND === "blobs" ? "blobs" : hasFirebaseCreds ? "firebase" : "sqlite";
+
+export const storage: IStorage =
+  backend === "blobs" ? new BlobStorage()
+  : backend === "firebase" ? new FirebaseStorage()
   : new DatabaseStorage();
 
-console.log(
-  `[storage] Using ${hasFirebaseCreds ? "Firebase/Firestore" : "SQLite (local.db)"} data layer`
-);
-
+console.log(`[storage] Using ${backend} data layer`);

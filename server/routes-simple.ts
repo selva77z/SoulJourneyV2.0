@@ -1,5 +1,4 @@
-import { spawn } from 'child_process';
-import path from 'path';
+import { calculateKpChart } from "./kp-engine";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -105,61 +104,14 @@ const setupAuth = async (app: Express) => {
   });
 };
 
-// Function to calculate dynamic planetary positions using Swiss Ephemeris
+// KP chart calculation. Uses the pure-JavaScript engine (a port of
+// swiss_chart_generator_kp.py) so it runs on serverless hosts like Netlify
+// Functions, where Python is not available.
 async function calculateSwissEphemerisPositions(birthDate: string, birthTime: string, latitude: number, longitude: number, placeName: string) {
-  return new Promise((resolve, reject) => {
-    const pythonScript = path.join(process.cwd(), 'server', 'swiss_chart_generator_kp.py');
-
-    // Format birth data for the corrected Python script
-    const formattedDate = birthDate; // Expecting YYYY-MM-DD format
-    const formattedTime = birthTime; // Expecting HH:MM:SS format
-    const lat = latitude || 10.381389; // Default to Pudukkottai if not provided
-    const lng = longitude || 78.821389;
-    const place = placeName || 'Pudukkottai';
-
-    console.log(`Calculating with: Date=${formattedDate}, Time=${formattedTime}, Lat=${lat}, Lng=${lng}, Place=${place}`);
-
-    const pythonProcess = spawn('python3', [pythonScript, formattedDate, formattedTime, lat.toString(), lng.toString(), place], {
-      cwd: process.cwd(),
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-
-    let pythonOutput = '';
-    let pythonError = '';
-
-    pythonProcess.stdout.on('data', (data) => {
-      pythonOutput += data.toString();
-    });
-
-    pythonProcess.stderr.on('data', (data) => {
-      pythonError += data.toString();
-    });
-
-    pythonProcess.on('close', (code) => {
-      console.log('Python script output:', pythonOutput);
-      if (pythonError) console.log('Python script errors:', pythonError);
-
-      if (code === 0) {
-        try {
-          // Parse JSON output from the Python script
-          const chartData = JSON.parse(pythonOutput.trim());
-          console.log('Parsed chart data from JSON:', chartData);
-          // Return the complete chart data, not just planets
-          resolve(chartData);
-        } catch (error) {
-          console.error('Error parsing JSON output:', error);
-          reject(error);
-        }
-      } else {
-        reject(new Error(`Python script failed with code ${code}: ${pythonError}`));
-      }
-    });
-
-    pythonProcess.on('error', (error) => {
-      console.error('Error running Python script:', error);
-      reject(error);
-    });
-  });
+  const lat = Number(latitude) || 10.381389; // Default to Pudukkottai if not provided
+  const lng = Number(longitude) || 78.821389;
+  const place = placeName || 'Pudukkottai';
+  return calculateKpChart(birthDate, birthTime, lat, lng, place);
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
