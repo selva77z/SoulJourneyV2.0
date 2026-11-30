@@ -373,20 +373,65 @@ function calc(p){
 }
 const SQ=["Pisces","Aries","Taurus","Gemini","Aquarius","","","Cancer","Capricorn","","","Leo","Sagittarius","Scorpio","Libra","Virgo"];
 function L(n){return `<span class="pl ${ABBR[n]}">${ABBR[n]}</span>`;}
-function render(p,r){
-  const asc=r.houses[0].sign;
-  const bySign={};r.planets.forEach(pl=>{(bySign[pl.sign]=bySign[pl.sign]||[]).push(pl.name);});
+
+// Divisional-chart sign (0-11) for a sidereal longitude, standard Parashara rules.
+function varga(Lon,D){
+  Lon=norm(Lon);const s=Math.floor(Lon/30),d=Lon%30;
+  if(D===1)return s;
+  if(D===9){const n=Math.floor(d/(30/9));const st=s%3===0?s:(s%3===1?(s+8)%12:(s+4)%12);return (st+n)%12;}
+  if(D===10){const n=Math.floor(d/3);const st=s%2===0?s:(s+8)%12;return (st+n)%12;}
+  if(D===30){
+    if(s%2===0){return d<5?0:d<10?10:d<18?8:d<25?2:6;}
+    return d<5?1:d<12?5:d<20?11:d<25?9:7;
+  }
+  if(D===60)return (s+Math.floor(d*2))%12;
+  return s;
+}
+// Sripati Bhava Chalit: which bhava (1-12) a longitude falls in, using Placidus cusps as
+// bhava madhyas and the midpoints between them as the bhava junctions (sandhis).
+function chalitBhava(Lon,cusps){
+  const mid=(a,b)=>{let x=norm(b-a);if(x>180)x-=360;return norm(a+x/2);};
+  const sandhi=cusps.map((c,i)=>mid(cusps[(i+11)%12],c));
+  for(let i=0;i<12;i++){const a=sandhi[i],b=sandhi[(i+1)%12];
+    if(a<b){if(a<=Lon&&Lon<b)return i+1;}else if(Lon>=a||Lon<b)return i+1;}
+  return 1;
+}
+const CHARTS=[["d1","Rasi (D-1)"],["chalit","Bhava Chalit"],["d9","Navamsa (D-9)"],["d10","Dasamsa (D-10)"],["d30","Trimsamsa (D-30)"],["d60","Shashtiamsa (D-60)"]];
+function chartItems(id,r){
+  const ascLon=r.houses[0].longitude,cusps=r.houses.map(h=>h.longitude);
+  if(id==="chalit"){
+    const ascSign=Math.floor(norm(ascLon)/30);
+    return {ascSign,rows:r.planets.map(pl=>{const b=chalitBhava(pl.longitude,cusps);return {name:pl.name,sign:Math.floor(norm(cusps[b-1])/30),label:"House "+b};})};
+  }
+  const D={d1:1,d9:9,d10:10,d30:30,d60:60}[id];
+  return {ascSign:varga(ascLon,D),rows:r.planets.map(pl=>{const sg=varga(pl.longitude,D);return {name:pl.name,sign:sg,label:SIGNS[sg]};})};
+}
+function squareHTML(ascSign,rows,title){
+  const bySign={};rows.forEach(it=>{(bySign[SIGNS[it.sign]]=bySign[SIGNS[it.sign]]||[]).push(it.name);});
   let cells="";SQ.forEach((s,i)=>{
-    if(i===5){cells+=`<div class="c mid" style="grid-column:2/4;grid-row:2/4"><div style="font-weight:700;color:var(--ink)">Rasi (D-1)</div><div>South Indian</div></div>`;return;}
+    if(i===5){cells+=`<div class="c mid" style="grid-column:2/4;grid-row:2/4"><div style="font-weight:700;color:var(--ink)">${title}</div><div>South Indian</div></div>`;return;}
     if(i===6||i===9||i===10)return;
     const pls=(bySign[s]||[]).map(L).join(" ");
-    const lag=s===asc;
+    const lag=SIGNS[ascSign]===s;
     cells+=`<div class="c" ${lag?'style="outline:2px solid var(--accent);outline-offset:-2px"':''}>${lag?'<span class="chip">Asc</span>':''}<span class="sign">${s.slice(0,3)}</span><div class="pls">${pls}</div></div>`;
   });
+  return `<div class="sq">${cells}</div>`;
+}
+function drawChart(id){
+  const {r}=window.__chart;const ci=chartItems(id,r);const title=CHARTS.find(c=>c[0]===id)[1];
+  document.getElementById("chartbox").innerHTML=squareHTML(ci.ascSign,ci.rows,title);
+  const isCh=id==="chalit";
+  const body=ci.rows.map(it=>`<tr><td>${L(it.name)}</td><td>${it.label}</td></tr>`).join("");
+  document.getElementById("charttable").innerHTML=`<table><thead><tr><th>Planet</th><th>${isCh?"Bhava":"Rasi"}</th></tr></thead><tbody>${body}</tbody></table>`;
+  document.querySelectorAll(".cbtn").forEach(b=>b.style.cssText=b.dataset.id===id?"background:var(--ink);color:#fff":"");
+}
+window.drawChart=drawChart;
+function render(p,r){
   const prow=r.planets.map(pl=>`<tr><td>${L(pl.name)}</td><td class="num">${pl.degree}</td><td>${pl.sign}</td><td class="num">${pl.house}</td><td>${pl.nakshatra}</td><td>${ABBR[pl.nakLord]}</td></tr>`).join("");
   const hrow=r.houses.map(hh=>`<tr><td class="num">${hh.house}</td><td class="num">${hh.degree}</td><td>${hh.sign}</td><td>${hh.nakshatra}</td><td>${ABBR[hh.nakLord]}</td></tr>`).join("");
-  const ad=dms(r.ayanDeg).replace(/^\d+°/,m=>Math.trunc(r.ayanDeg)+"°");
-  return `<header class="rpt"><div><div class="who">${p.name||"Chart"}</div><div style="color:var(--muted);font-size:12px">Natal Rasi (D-1)</div></div>
+  const ad=Math.trunc(r.ayanDeg)+"°"+dms(r.ayanDeg).replace(/^\d+°\s*/,"");
+  const btns=CHARTS.map(c=>`<button type="button" class="cbtn" data-id="${c[0]}" onclick="drawChart('${c[0]}')" style="padding:6px 12px;border:1px solid var(--line2);border-radius:7px;background:#fff;color:var(--ink);font-size:13px;cursor:pointer">${c[1]}</button>`).join("");
+  return `<header class="rpt"><div><div class="who">${p.name||"Chart"}</div><div style="color:var(--muted);font-size:12px">Vedic horoscope</div></div>
     <div class="ayan">Ayanamsa<br><b>${p.ayan==="kp"?"KP-Newcomb":"Lahiri"} ${ad}</b></div></header>
   <div class="meta">
     <div><div class="k">Date</div><div class="v">${p.date}</div></div>
@@ -395,11 +440,18 @@ function render(p,r){
     <div><div class="k">Coords</div><div class="v">${p.lat}, ${p.lon} · UTC${p.tz>=0?"+":""}${p.tz}</div></div>
   </div>
   <div class="body">
-    <div class="pane"><h3>Planetary positions</h3><table><thead><tr><th>Pl</th><th>Degree</th><th>Rasi</th><th>Bh</th><th>Nakshatra</th><th>Lord</th></tr></thead><tbody>${prow}</tbody></table></div>
+    <div class="pane"><h3>Planetary positions (D-1)</h3><table><thead><tr><th>Pl</th><th>Degree</th><th>Rasi</th><th>Bh</th><th>Nakshatra</th><th>Lord</th></tr></thead><tbody>${prow}</tbody></table></div>
     <div class="pane"><h3>Bhava cusps</h3><table><thead><tr><th>H</th><th>Degree</th><th>Rasi</th><th>Nakshatra</th><th>Lord</th></tr></thead><tbody>${hrow}</tbody></table></div>
   </div>
-  <div class="chartwrap"><h3>Rasi chart</h3><div class="sq">${cells}</div></div>
-  <div class="foot">Sidereal positions via astronomy-engine · ${p.ayan==="kp"?"KP-Newcomb":"Lahiri (Chitrapaksha)"} ayanamsa · computed locally in your browser.</div>`;
+  <div class="chartwrap">
+    <h3>Charts</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">${btns}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      <div id="chartbox"></div>
+      <div id="charttable" style="min-width:180px"></div>
+    </div>
+  </div>
+  <div class="foot">Sidereal positions via astronomy-engine · ${p.ayan==="kp"?"KP-Newcomb":"Lahiri (Chitrapaksha)"} ayanamsa · divisional charts by Parashara method · computed locally in your browser.</div>`;
 }
 document.getElementById("form").addEventListener("submit",e=>{
   e.preventDefault();const err=document.getElementById("err");err.textContent="";
@@ -407,7 +459,8 @@ document.getElementById("form").addEventListener("submit",e=>{
     const g=id=>document.getElementById(id);
     const p={name:g("name").value.trim(),date:g("date").value,time:g("time").value.trim(),lat:parseFloat(g("lat").value),lon:parseFloat(g("lon").value),tz:parseFloat(g("tz").value),ayan:g("ayan").value,place:g("place").value.trim()};
     if(!p.date||isNaN(p.lat)||isNaN(p.lon)||isNaN(p.tz)){err.textContent="Fill in date, latitude, longitude and UTC offset.";return;}
-    const r=calc(p);const s=document.getElementById("sheet");s.innerHTML=render(p,r);s.classList.add("on");
+    const r=calc(p);window.__chart={p,r};const s=document.getElementById("sheet");s.innerHTML=render(p,r);s.classList.add("on");
+    drawChart("d1");
     s.scrollIntoView({behavior:"smooth",block:"start"});
   }catch(ex){err.textContent="Error: "+ex.message;}
 });
