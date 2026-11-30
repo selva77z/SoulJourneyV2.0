@@ -404,7 +404,8 @@ function render(p,r){
 document.getElementById("form").addEventListener("submit",e=>{
   e.preventDefault();const err=document.getElementById("err");err.textContent="";
   try{
-    const p={name:name.value.trim(),date:date.value,time:time.value.trim(),lat:parseFloat(lat.value),lon:parseFloat(lon.value),tz:parseFloat(tz.value),ayan:ayan.value,place:place.value.trim()};
+    const g=id=>document.getElementById(id);
+    const p={name:g("name").value.trim(),date:g("date").value,time:g("time").value.trim(),lat:parseFloat(g("lat").value),lon:parseFloat(g("lon").value),tz:parseFloat(g("tz").value),ayan:g("ayan").value,place:g("place").value.trim()};
     if(!p.date||isNaN(p.lat)||isNaN(p.lon)||isNaN(p.tz)){err.textContent="Fill in date, latitude, longitude and UTC offset.";return;}
     const r=calc(p);const s=document.getElementById("sheet");s.innerHTML=render(p,r);s.classList.add("on");
     s.scrollIntoView({behavior:"smooth",block:"start"});
