@@ -99,6 +99,7 @@ export function getLordInfo(longitude: number) {
   const sub = chainLord(starLord, degInNak, NAK_LENGTH);
   const subSub = chainLord(sub.lord, sub.offset, sub.span);
   const subSubSub = chainLord(subSub.lord, subSub.offset, subSub.span);
+  const subSubSubSub = chainLord(subSubSub.lord, subSubSub.offset, subSubSub.span);
 
   return {
     sign,
@@ -109,6 +110,7 @@ export function getLordInfo(longitude: number) {
     subLord: sub.lord,
     subSubLord: subSub.lord,
     subSubSubLord: subSubSub.lord,
+    subSubSubSubLord: subSubSubSub.lord,
   };
 }
 
@@ -291,8 +293,12 @@ export function calculateKpChart(
   const ramc = norm(gast * 15 + longitude);
 
   const tropCusps = placidusCusps(ramc, eps, latitude);
-  // Swiss Ephemeris sidereal mode measures from the mean equinox (no nutation).
-  const cusps = tropCusps.map((c) => norm(c - dpsi - ayan));
+  // Swiss Ephemeris sidereal mode (SE default) subtracts the ayanamsa from the
+  // APPARENT (nutation-included) tropical longitude. Devaraj's software (also
+  // Swiss-Ephemeris based) does the same, so we keep nutation in rather than
+  // measuring from the mean equinox — verified to the arcsecond against his
+  // "Advanced New KP Stellar Astrology" report (ref 41291).
+  const cusps = tropCusps.map((c) => norm(c - ayan));
 
   const houses = cusps.map((lon, i) => ({
     house: i + 1,
@@ -301,12 +307,13 @@ export function calculateKpChart(
     ...getLordInfo(lon),
   }));
 
-  const rahu = norm(meanNode(t, 0) - ayan);
+  // Apparent mean node (nutation included), then sidereal: subtract ayanamsa only.
+  const rahu = norm(meanNode(t, dpsi) - ayan);
   const planets = PLANET_ORDER.map((name) => {
     let lon: number;
     if (name === "Rahu") lon = rahu;
     else if (name === "Ketu") lon = norm(rahu + 180);
-    else lon = norm(tropicalLongitude(BODIES[name], t) - dpsi - ayan);
+    else lon = norm(tropicalLongitude(BODIES[name], t) - ayan);
     return {
       name,
       longitude: lon,

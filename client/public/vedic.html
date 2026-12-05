@@ -365,10 +365,10 @@ function calc(p){
   const ayan=p.ayan==="kp"?kpAyan(jd):lahiriAyan(jd);
   const tilt=A.e_tilt(t);const eps=tilt.tobl,dpsi=tilt.dpsi/3600;
   const ramc=norm(A.SiderealTime(t)*15+p.lon);
-  const cusps=placidus(ramc,eps,p.lat).map(c=>norm(c-dpsi-ayan));
+  const cusps=placidus(ramc,eps,p.lat).map(c=>norm(c-ayan));
   const houses=cusps.map((lon,i)=>({house:i+1,longitude:lon,degree:dms(lon),...info(lon)}));
-  const rahu=norm(meanNode(t)-ayan);
-  const planets=ORDER.map(n=>{let lon;if(n==="Rahu")lon=rahu;else if(n==="Ketu")lon=norm(rahu+180);else lon=norm(tropLon(BODY[n],t)-dpsi-ayan);return {name:n,longitude:lon,degree:dms(lon),house:houseOf(lon,cusps),...info(lon)};});
+  const rahu=norm(meanNode(t)+dpsi-ayan);
+  const planets=ORDER.map(n=>{let lon;if(n==="Rahu")lon=rahu;else if(n==="Ketu")lon=norm(rahu+180);else lon=norm(tropLon(BODY[n],t)-ayan);return {name:n,longitude:lon,degree:dms(lon),house:houseOf(lon,cusps),...info(lon)};});
   return {ayanDeg:ayan,planets,houses};
 }
 const SQ=["Pisces","Aries","Taurus","Gemini","Aquarius","","","Cancer","Capricorn","","","Leo","Sagittarius","Scorpio","Libra","Virgo"];
