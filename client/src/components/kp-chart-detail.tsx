@@ -6,6 +6,7 @@ import { KPChartTable } from "@/components/kp-chart-table";
 import { KPCuspTable } from "@/components/kp-cusp-table";
 import { ChartsPanel } from "@/components/charts-panel";
 import { SignificatorsTable } from "@/components/significators-table";
+import { CuspalLinks } from "@/components/cuspal-links";
 import { DasaDisplay } from "@/components/dasa-display";
 
 interface KPChartDetailProps {
@@ -131,8 +132,9 @@ export function KPChartDetail({ horoscope, onClose }: KPChartDetailProps) {
             </TabsContent>
 
             {/* Significators */}
-            <TabsContent value="significators" className="mt-5">
+            <TabsContent value="significators" className="mt-5 space-y-6">
               <SignificatorsTable significators={chartData.significators} />
+              <CuspalLinks planets={planets} houses={houses} significators={chartData.significators} />
             </TabsContent>
 
             {/* Dasa */}
