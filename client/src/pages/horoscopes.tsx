@@ -299,9 +299,9 @@ export default function Horoscopes() {
                               key={year}
                               variant="outline"
                               onClick={() => handleYearSelect(year)}
-                              className="h-auto py-4 flex flex-col gap-1 border-cosmic-purple/20 hover:bg-cosmic-purple/20 text-black bg-white/90 hover:bg-white/80"
+                              className="h-auto py-4 flex flex-col gap-1 bg-cosmic-purple/10 border border-cosmic-purple/30 text-stellar-white hover:bg-cosmic-purple/20 hover:border-cosmic-gold/40"
                             >
-                              <span className="text-lg font-bold">{year}</span>
+                              <span className="text-lg font-bold text-cosmic-gold">{year}</span>
                               <span className="text-xs opacity-60 font-semibold">{count} Charts</span>
                             </Button>
                           );
@@ -335,9 +335,9 @@ export default function Horoscopes() {
                               key={monthIndex}
                               variant="outline"
                               onClick={() => setSelectedMonth(monthIndex)}
-                              className="h-auto py-4 flex flex-col gap-1 border-cosmic-purple/20 hover:bg-cosmic-purple/20 text-black bg-white/90 hover:bg-white/80"
+                              className="h-auto py-4 flex flex-col gap-1 bg-cosmic-purple/10 border border-cosmic-purple/30 text-stellar-white hover:bg-cosmic-purple/20 hover:border-cosmic-gold/40"
                             >
-                              <span className="text-lg font-bold">{monthName}</span>
+                              <span className="text-lg font-bold text-cosmic-gold">{monthName}</span>
                               <span className="text-xs opacity-60 font-semibold">{count} Charts</span>
                             </Button>
                           );
@@ -366,30 +366,30 @@ export default function Horoscopes() {
                         {yearData.filter((d: any) => new Date(d.birthDate).getMonth() === selectedMonth).map((person: any) => (
                           <Card
                             key={person.id}
-                            className="hover:shadow-lg transition-shadow duration-300 border-l-4 border-l-cosmic-purple"
+                            className="bg-cosmic-midnight/40 border border-cosmic-purple/20 hover:border-cosmic-gold/40 transition-colors duration-300"
                           >
                             <CardContent className="p-4">
                               <div className="text-center space-y-3">
                                 <div className="flex justify-center items-center space-x-4">
-                                  <div className="text-blue-600">
+                                  <div className="text-cosmic-gold">
                                     <Calendar className="w-8 h-8" />
                                   </div>
-                                  <div>
-                                    <h3 className="font-bold text-lg text-gray-800">{person.name}</h3>
-                                    <p className="text-gray-600">
+                                  <div className="text-left">
+                                    <h3 className="font-bold text-lg text-stellar-white">{person.name}</h3>
+                                    <p className="text-nebula-gray text-sm">
                                       {new Date(person.birthDate).toLocaleDateString()} at {person.birthTime}
                                     </p>
-                                    <p className="text-sm text-gray-500">{person.birthPlace}</p>
+                                    <p className="text-sm text-nebula-gray/70">{person.birthPlace}</p>
                                   </div>
                                 </div>
 
-                                <div className="flex justify-center space-x-4 text-xs text-gray-600">
+                                <div className="flex justify-center space-x-4 text-xs text-nebula-gray">
                                   <div className="flex items-center space-x-1">
-                                    <Star className="w-3 h-3" />
+                                    <Star className="w-3 h-3 text-cosmic-gold" />
                                     <span>Birth Data</span>
                                   </div>
                                   <div className="flex items-center space-x-1">
-                                    <Sparkles className="w-3 h-3" />
+                                    <Sparkles className="w-3 h-3 text-cosmic-gold" />
                                     <span>Saved Record</span>
                                   </div>
                                 </div>
@@ -398,15 +398,15 @@ export default function Horoscopes() {
                               <div className="mt-4 space-y-2">
                                 <Button
                                   onClick={() => setViewingChart(person)}
-                                  className="bg-cosmic-purple hover:bg-cosmic-purple/80 text-white w-full"
+                                  className="bg-cosmic-gold hover:bg-cosmic-gold/90 text-cosmic-midnight font-semibold w-full"
                                 >
                                   <Clock className="w-4 h-4 mr-2" />
                                   View Chart
                                 </Button>
                                 <Button
-                                  variant="outline"
+                                  variant="ghost"
                                   size="sm"
-                                  className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                                  className="w-full text-red-400 border border-red-500/30 hover:bg-red-500/10 hover:text-red-300"
                                   onClick={async (e) => {
                                     e.stopPropagation();
                                     try {
@@ -444,23 +444,21 @@ export default function Horoscopes() {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Button
-                    variant={generationMode === 'prompt' ? 'default' : 'outline'}
+                    variant="ghost"
                     onClick={() => setGenerationMode('prompt')}
-                    className={generationMode === 'prompt'
-                      ? "bg-cosmic-gold text-cosmic-midnight hover:bg-cosmic-gold/90"
-                      : "border-cosmic-purple/20 hover:bg-cosmic-purple/20 text-stellar-white"
-                    }
+                    className={`justify-center border transition-all ${generationMode === 'prompt'
+                      ? "bg-cosmic-gold text-cosmic-midnight border-cosmic-gold hover:bg-cosmic-gold/90"
+                      : "bg-cosmic-purple/10 text-stellar-white border-cosmic-purple/30 hover:bg-cosmic-purple/20"}`}
                   >
                     <MessageSquare className="w-4 h-4 mr-2" />
                     Natural Language Prompt
                   </Button>
                   <Button
-                    variant={generationMode === 'manual' ? 'default' : 'outline'}
+                    variant="ghost"
                     onClick={() => setGenerationMode('manual')}
-                    className={generationMode === 'manual'
-                      ? "bg-cosmic-gold text-cosmic-midnight hover:bg-cosmic-gold/90"
-                      : "border-cosmic-purple/20 hover:bg-cosmic-purple/20 text-stellar-white"
-                    }
+                    className={`justify-center border transition-all ${generationMode === 'manual'
+                      ? "bg-cosmic-gold text-cosmic-midnight border-cosmic-gold hover:bg-cosmic-gold/90"
+                      : "bg-cosmic-purple/10 text-stellar-white border-cosmic-purple/30 hover:bg-cosmic-purple/20"}`}
                   >
                     <Edit className="w-4 h-4 mr-2" />
                     Manual Entry

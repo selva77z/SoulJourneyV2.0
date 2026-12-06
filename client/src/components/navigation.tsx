@@ -9,7 +9,6 @@ export default function Navigation() {
   const { logout } = useAuthStore();
 
   const navItems = [
-    { href: "/", label: "Home", icon: "fas fa-home" },
     { href: "/horoscopes", label: "Horoscopes", icon: "fas fa-star" },
     { href: "/profile", label: "Profile", icon: "fas fa-user" },
   ];
