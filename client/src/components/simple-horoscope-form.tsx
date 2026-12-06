@@ -612,14 +612,8 @@ export default function SimpleHoroscopeForm({ initialData }: SimpleHoroscopeForm
         </form>
       </CardContent>
 
-      {/* DEBUG: Show state */}
-      <div className="mt-4 p-2 bg-red-500/20 text-white text-sm">
-        DEBUG: Chart exists = {generatedChart ? "YES" : "NO"}
-        {generatedChart && ` | Chart name: ${generatedChart.name}`}
-      </div>
-
       {/* Show generated chart and save button ONLY after generation */}
-      {generatedChart ? (
+      {generatedChart && (
         <div className="mt-6 p-4 bg-cosmic-midnight/40 border border-cosmic-purple/30 rounded-lg">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-stellar-white">Generated Chart</h3>
@@ -671,10 +665,6 @@ export default function SimpleHoroscopeForm({ initialData }: SimpleHoroscopeForm
               </Button>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="mt-6 p-4 bg-yellow-500/20 text-yellow-200 text-center">
-          No chart generated yet. Generate a horoscope first to see save options.
         </div>
       )}
 
