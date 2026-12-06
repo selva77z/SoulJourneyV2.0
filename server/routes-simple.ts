@@ -121,6 +121,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     return res.json({ message: "API is working", timestamp: new Date().toISOString() });
   });
 
+  // Live "today" dashboard: current panchangam + planetary positions (no auth)
+  app.get('/api/now', async (req, res) => {
+    try {
+      const tz = parseFloat(String(req.query.tz ?? "")) || 5.5;
+      const lat = parseFloat(String(req.query.lat ?? "")) || 13.0827;
+      const lon = parseFloat(String(req.query.lon ?? "")) || 80.2707;
+      const place = String(req.query.place ?? "Chennai");
+      const pad = (n: number) => String(n).padStart(2, "0");
+
+      // current instant expressed as local date/time at the requested tz
+      const d = new Date(Date.now() + tz * 3600 * 1000);
+      const dateStr = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+      const timeStr = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+      const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const weekday = WEEKDAYS[d.getUTCDay()];
+
+      const chart: any = calculateKpChart(dateStr, timeStr, lat, lon, place, tz);
+      const norm = (x: number) => ((x % 360) + 360) % 360;
+      const sun = chart.planets.find((p: any) => p.name === "Sun").longitude;
+      const moon = chart.planets.find((p: any) => p.name === "Moon").longitude;
+      const moonP = chart.planets.find((p: any) => p.name === "Moon");
+
+      // Panchangam (instantaneous)
+      const diff = norm(moon - sun);
+      const tithiNum = Math.floor(diff / 12); // 0..29
+      const TITHIS = ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima"];
+      const KTITHIS = ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Amavasya"];
+      const paksha = tithiNum < 15 ? "Shukla" : "Krishna";
+      const tithiName = tithiNum < 15 ? TITHIS[tithiNum] : KTITHIS[tithiNum - 15];
+
+      const YOGAS = ["Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyana","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"];
+      const yoga = YOGAS[Math.floor(norm(sun + moon) / (360 / 27)) % 27];
+
+      const kIdx = Math.floor(diff / 6); // 0..59
+      const MOV = ["Bava","Balava","Kaulava","Taitila","Gara","Vanija","Vishti"];
+      let karana: string;
+      if (kIdx === 0) karana = "Kimstughna";
+      else if (kIdx >= 1 && kIdx <= 56) karana = MOV[(kIdx - 1) % 7];
+      else karana = ["Shakuni","Chatushpada","Naga"][kIdx - 57];
+
+      res.json({
+        date: dateStr, time: timeStr, tz, weekday, place,
+        panchangam: {
+          paksha, tithi: tithiName, tithiNum: (tithiNum % 15) + 1,
+          nakshatra: moonP.nakshatra, padham: moonP.padham,
+          yoga, karana,
+        },
+        ascendant: chart.houses[0],
+        planets: chart.planets,
+        sunrise: chart.sunrise, sunset: chart.sunset,
+        dayLord: chart.rulingPlanets?.dayLord,
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: String(e?.message || e) });
+    }
+  });
+
   // KP horoscope endpoint with authentic astronomical calculations
   app.post('/api/horoscopes/simple', async (req, res) => {
     try {
